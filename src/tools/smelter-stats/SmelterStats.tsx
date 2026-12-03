@@ -167,6 +167,11 @@ interface LiveSyncTrack extends TrackBitrate {
    * delivery. `null` before the track starts or when nothing arrived within the window.
    */
   live_edge_recent_upper_bound_distance_seconds?: number | null;
+  /**
+   * Estimated time between delivery bursts, e.g. the HLS segment duration. The buffer is grown to
+   * cover it. Close to zero for continuous delivery. `null` until enough deliveries were observed.
+   */
+  segment_duration_seconds?: number | null;
   buffer: LiveSyncBuffer;
   last_10_seconds: LiveSyncSlidingWindowStats;
 }
@@ -383,6 +388,7 @@ const SECTIONS: Record<Section, SectionDef> = {
       { id: "state", label: "state" },
       { id: "buffer", label: "FIFO buffer" },
       { id: "waiting_for_gap", label: "waiting for gap" },
+      { id: "segment", label: "segment" },
       { id: "discont", label: "discont." },
       { id: "discont_10s", label: "discont. (10s)" },
     ],
@@ -831,6 +837,12 @@ function syncTrackInfo(label: string, t: InputSyncTrack | null | undefined): Tra
       { id: "mode", name: "mode", value: "live" },
       { id: "state", name: "state", value: t.state },
       ...syncBufferFields(t.buffer),
+      {
+        id: "segment",
+        name: "segment",
+        value:
+          t.segment_duration_seconds != null ? formatSeconds(t.segment_duration_seconds) : "n/a",
+      },
       {
         id: "discont",
         name: "discont.",
